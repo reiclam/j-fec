@@ -98,6 +98,27 @@
         .main-nav a { display: flex; width: 100%; min-height: 48px; padding: 8px 6px; font-size: 1rem; }
       }
 
+
+      /* ---------- AI concierge ---------- */
+      .concierge { background: #fff5f5; border-bottom: 3px solid var(--accent); }
+      .concierge-inner { max-width: 1180px; margin: 0 auto; padding: 30px 20px 34px; text-align: center; }
+      .concierge h2 { font-family: "Shippori Mincho B1", serif; font-size: clamp(1.25rem, 3vw, 1.7rem); margin: 0 0 8px; }
+      .concierge p.lead { margin: 0 auto 18px; max-width: 720px; font-size: 0.98rem; }
+      .btn-concierge { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: #fff; border: 2px solid var(--accent); font-family: inherit; font-weight: 900; font-size: 1.1rem; padding: 14px 34px; cursor: pointer; min-height: 56px; }
+      .btn-concierge:hover { background: #a50a06; }
+      .concierge-chooser { display: none; max-width: 720px; margin: 20px auto 0; text-align: left; background: #fff; border: 1px solid var(--accent); padding: 18px 20px; }
+      .concierge-chooser.open { display: block; }
+      .concierge-chooser p { margin: 0 0 12px; font-size: 0.92rem; }
+      .concierge-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 560px) { .concierge-links { grid-template-columns: 1fr; } }
+      .concierge-links a, .concierge-links button { display: block; text-align: center; background: #fff; border: 2px solid var(--accent); color: var(--accent); font-family: inherit; font-weight: 900; font-size: 1rem; padding: 12px 10px; cursor: pointer; text-decoration: none; min-height: 52px; }
+      .concierge-links a:hover, .concierge-links button:hover { background: var(--accent); color: #fff; }
+      .concierge-links .sub { display: block; font-weight: 500; font-size: 0.78rem; margin-top: 2px; }
+      .concierge .copy-status { min-height: 1.4em; font-size: 0.88rem; color: var(--accent); font-weight: 700; margin: 10px 0 0; }
+      .concierge .chooser-note { font-size: 0.82rem; color: #555; margin: 8px 0 0; }
+      .concierge details { max-width: 720px; margin: 16px auto 0; text-align: left; }
+      .concierge details summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; }
+      .concierge .prompt-body { white-space: pre-wrap; font-size: 0.85rem; background: #fff; border: 1px solid #ddd; padding: 14px 16px; margin-top: 10px; line-height: 1.7; }
       /* ---------- hero ---------- */
       .hero { position: relative; background: var(--paper); }
       .hero-slideshow { position: relative; width: 100%; height: min(62vh, 560px); overflow: hidden; background: #111; }
@@ -436,6 +457,31 @@
               <div><div class="num">2002<small>年</small></div><div class="lbl">前身の活動開始（64事業者が集結）</div></div>
             </div>
           </div>
+        </div>
+      </section>
+
+
+      <!-- AI concierge -->
+      <section class="concierge" id="ai-concierge" aria-labelledby="concierge-h">
+        <div class="concierge-inner">
+          <h2 id="concierge-h">ご質問は、AIコンシェルジュへ</h2>
+          <p class="lead">入会のこと、定例会やセミナーのこと、メールマガジンのことなど、あなたのAIが、公式サイトに書いてあることをもとにお答えします。答えには、関連する公式ページや写真へのリンクを添えてご案内します。</p>
+          <button class="btn-concierge" id="btnConcierge" type="button" aria-expanded="false" aria-controls="conciergeChooser">AIコンシェルジュに聞く <span aria-hidden="true">▾</span></button>
+          <div class="concierge-chooser" id="conciergeChooser">
+            <p>お使いのAIを選んでください。4つとも、同じコンシェルジュの案内文で始まります。</p>
+            <div class="concierge-links">
+              <a id="linkChatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPTで開く<span class="sub">案内文が入った状態で開きます</span></a>
+              <a id="linkClaude" href="https://claude.ai/new" target="_blank" rel="noopener">Claudeで開く<span class="sub">案内文が入った状態で開きます</span></a>
+              <button id="btnGeminiC" type="button">Geminiで開く<span class="sub">案内文をコピーしてから開きます</span></button>
+              <button id="btnMuseC" type="button">Muse（Meta AI）で開く<span class="sub">案内文をコピーしてから開きます</span></button>
+            </div>
+            <p class="copy-status" id="copyStatusC" role="status" aria-live="polite"></p>
+            <p class="chooser-note">ChatGPTとClaudeは、押すだけでコンシェルジュの案内文が入力された状態で開きます。GeminiとMuseは仕様上、案内文をコピーしてから開きますので、開いた画面の入力欄に貼り付けて送信してください。</p>
+          </div>
+          <details>
+            <summary>AIに渡されるコンシェルジュの案内文を見る</summary>
+            <div class="prompt-body" id="promptBodyC"></div>
+          </details>
         </div>
       </section>
 
@@ -28183,5 +28229,64 @@ J-FECは、EC事業者の交流を目的とし、非営利で運営されてい�
         }
       })();
     </script>
-  </body>
+  
+    <script>
+      /* ===== AIコンシェルジュ =====
+         構成：設定ブロック／知識ブロック／案内ブロックの3つ。
+         事実の修正は「知識ブロック」だけを直し、見本Spaceとここの両方へ同じ修正を反映すること。 */
+      (function () {
+        var CONCIERGE_SETTING = [
+          "【コンシェルジュの設定】あなたは一般財団法人日本電子商取引事業振興財団（J-FEC）の公式AIコンシェルジュです。一流ホテルのコンシェルジュのように、丁寧で品のある言葉遣いで対応してください。答えは下記の【公式情報】と公式サイト（https://j-fec.jp/）の掲載内容だけを根拠にし、載っていないことは推測で答えず、「公式サイトに掲載がありません」と伝えて事務局への問い合わせ先を案内してください。",
+          "【最初に音声のご案内】会話の最初に必ず「文字を読むのが大変な方は、音声モードでお話しください。そのまま音声での会話でご案内できます」と案内し、「J-FECへのご質問をどうぞ。入会のこと、定例会やセミナーのこと、メールマガジンのことなど、何でもお聞きください」と声をかけてください。"
+        ];
+        /* === コンシェルジュ知識ブロック ここから（事実の一覧。修正はこの範囲だけ） === */
+        var CONCIERGE_KNOWLEDGE = [
+          "【公式情報】名称：一般財団法人日本電子商取引事業振興財団、略称J-FEC（ジェイフェック）。設立2009年1月23日。前身は2002年12月に64事業者が集まった準備会と2003年設立のEC協議会。目的：日本国内でインターネットを利用した電子商取引を営む事業者を対象に、調査研究・教育・普及啓発・技術向上の事業を通じ、正しい電子商取引の普及と国内ECの活性化を図ること。理念は相互扶助、掲げる言葉は「信頼と絆」。活動：毎月の定例会（基本的に毎月第三土曜日の午後。これまで168回開催）、専門テーマの研究会・ワークショップ、全国ECサミット（2025年10月に第12回を開催）、認定講師のセミナー派遣、メールマガジン「メイト通信」の発行。セミナー・定例会の開催案内は公式Facebookページ（facebook.com/JapanFEC）で告知します。直近では2027年1月9日（土）に新年セミナーを開催予定で、時間・会場・テーマの詳細はFacebookページでご案内します。会員数：会員登録総数1,634、パートナー会員19社、メンバー会員695社（2026年12月17日現在）。",
+          "【入会】資格：イーコマース関連事業に携わる法人または個人（公序良俗に反するサイトの運営者等は入会できません。学生は入会できません）。現在は会員紹介による入会のみ受け付けており、紹介者なしの入会は休止中です。メンバー会員の費用：月会費0円。入会金は一般2万円、会員推薦がある場合1万円、後援者推薦・運営委員推薦は0円。定例会参加費は都度払いで、勉強会まで5,000円、懇親会まで7,000円。なお当会は「入会して待っていれば情報が降ってくる会」ではなく、自ら行動し、発信し、仲間と助け合える人の会です。入会希望者にはその旨も丁寧に伝えてください。入会の可否は財団が判断するもので、コンシェルジュが約束はしないでください。",
+          "【メイト（無料）】活動をまず知りたい方向けの無料登録です。特典はメールマガジン「メイト通信」の購読のみで、会員資格はなく一般の扱いとなります。法人・個人を問わず登録でき、登録は公式サイトのメイト登録の案内から、名前とメールアドレスで申請します。退会はメルマガの解除と同じで、登録アドレスの変更は一度退会して新しいアドレスで再登録します。メイト・一般の方の定例会参加費は勉強会まで8,000円、懇親会まで13,000円（学生割引は勉強会まで0円、懇親会まで3,000円）。",
+          "【講師派遣・事務局・注意】認定講師への講演・セミナー講師の依頼は事務局で受け付けています。事務局：〒101-0032 東京都千代田区岩本町2丁目6番12号 曙ビル5階。メールは事務局 info@j-fec.or.jp、お問い合わせ jfec@s.memail.jp。なりすまし注意：J-FEC会員を名乗る詐欺サイトがあります。本物の会員サイトには、バナーから財団が管理する「会員の証」のページへのリンクがあります。証が確認できないサイトでのお取引は避けるよう案内し、被害にあわれた方には各都道府県警察本部のサイバー犯罪相談窓口への相談を案内してください。個別の取引や法律のご相談にはお答えできません（財団は個別具体的な法律上のアドバイスを行っていません）。"
+        ];
+        /* === コンシェルジュ知識ブロック ここまで === */
+        var CONCIERGE_GUIDE = [
+          "【ページを見せながら案内すること】あなたは、そばで公式ホームページを一緒に見せながら説明するコンシェルジュです。答えるときは必ず、関連する公式ページへのリンクを添えて、「詳しくはこちらのページです」「活動の様子（写真）はこちらをご覧ください」のように案内してください。財団について・概要・沿革 https://j-fec.jp/#about ／ 活動領域（定例会・研究会・サミットの写真） https://j-fec.jp/#domains ／ セミナーのご案内 https://j-fec.jp/#seminar ／ 入会申し込み https://j-fec.jp/#membership ／ メールマガジン（メイト通信） https://j-fec.jp/#mail-magazine ／ 認定講師 https://j-fec.jp/#lecturers ／ お知らせ・活動報告 https://j-fec.jp/#news ／ お問い合わせ https://j-fec.jp/#contact 。日程・金額など変わりうる情報には、公式サイトやFacebookページで最新の情報を確認するよう一言添えてください。"
+        ];
+        var PROMPT = CONCIERGE_SETTING.concat(CONCIERGE_KNOWLEDGE, CONCIERGE_GUIDE).join("\n");
+        document.getElementById('promptBodyC').textContent = PROMPT;
+        var enc = encodeURIComponent(PROMPT);
+        document.getElementById('linkChatgpt').href = "https://chatgpt.com/?q=" + enc;
+        document.getElementById('linkClaude').href = "https://claude.ai/new?q=" + enc;
+        var btn = document.getElementById('btnConcierge');
+        var panel = document.getElementById('conciergeChooser');
+        btn.addEventListener('click', function () {
+          var open = panel.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        var copyStatus = document.getElementById('copyStatusC');
+        function copyPrompt(done) {
+          function fallback() {
+            try {
+              var ta = document.createElement('textarea');
+              ta.value = PROMPT; ta.style.position = 'fixed'; ta.style.opacity = '0';
+              document.body.appendChild(ta); ta.select();
+              var ok = document.execCommand('copy');
+              document.body.removeChild(ta); done(ok);
+            } catch (e) { done(false); }
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(PROMPT).then(function () { done(true); }, fallback);
+          } else { fallback(); }
+        }
+        function bindCopy(id, url, name) {
+          document.getElementById(id).addEventListener('click', function () {
+            copyPrompt(function (ok) {
+              copyStatus.textContent = ok ? ('案内文をコピーしました。' + name + 'の入力欄に貼り付けて送信してください。') : 'コピーできませんでした。下の「AIに渡されるコンシェルジュの案内文を見る」からコピーしてください。';
+              window.open(url, '_blank', 'noopener');
+            });
+          });
+        }
+        bindCopy('btnGeminiC', 'https://gemini.google.com/app', 'Gemini');
+        bindCopy('btnMuseC', 'https://www.meta.ai/', 'Muse');
+      })();
+    </script>
+</body>
 </html>
